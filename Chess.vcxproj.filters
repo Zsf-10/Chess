@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="业务核心"><UniqueIdentifier>{A9C518A4-BBC7-41E5-B342-0C2C3D632D23}</UniqueIdentifier></Filter>
+    <Filter Include="界面"><UniqueIdentifier>{D210F995-7DE8-4C8C-A3C5-C0EF3D57CB05}</UniqueIdentifier></Filter>
+    <Filter Include="资源文件"><UniqueIdentifier>{D80AFB4D-C785-4A99-9E6E-3D5E3903188D}</UniqueIdentifier></Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\Board.cpp"><Filter>业务核心</Filter></ClCompile>
+    <ClCompile Include="src\BoardSerializer.cpp"><Filter>业务核心</Filter></ClCompile>
+    <ClCompile Include="src\ChessGame.cpp"><Filter>业务核心</Filter></ClCompile>
+    <ClCompile Include="src\ChessTypes.cpp"><Filter>业务核心</Filter></ClCompile>
+    <ClCompile Include="src\PieceRules.cpp"><Filter>业务核心</Filter></ClCompile>
+    <ClCompile Include="src\ChessBoardCtrl.cpp"><Filter>界面</Filter></ClCompile>
+    <ClCompile Include="src\ChessDlg.cpp"><Filter>界面</Filter></ClCompile>
+    <ClCompile Include="src\main.cpp"><Filter>界面</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\Board.h"><Filter>业务核心</Filter></ClInclude>
+    <ClInclude Include="src\BoardSerializer.h"><Filter>业务核心</Filter></ClInclude>
+    <ClInclude Include="src\ChessGame.h"><Filter>业务核心</Filter></ClInclude>
+    <ClInclude Include="src\ChessTypes.h"><Filter>业务核心</Filter></ClInclude>
+    <ClInclude Include="src\PieceRules.h"><Filter>业务核心</Filter></ClInclude>
+    <ClInclude Include="src\ChessBoardCtrl.h"><Filter>界面</Filter></ClInclude>
+    <ClInclude Include="src\ChessDlg.h"><Filter>界面</Filter></ClInclude>
+    <ClInclude Include="src\framework.h"><Filter>界面</Filter></ClInclude>
+    <ClInclude Include="src\targetver.h"><Filter>界面</Filter></ClInclude>
+    <ClInclude Include="src\TextUtils.h"><Filter>界面</Filter></ClInclude>
+    <ClInclude Include="resource.h"><Filter>资源文件</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup><ResourceCompile Include="Chess.rc"><Filter>资源文件</Filter></ResourceCompile></ItemGroup>
+</Project>

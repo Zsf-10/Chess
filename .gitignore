@@ -1,0 +1,34 @@
+# Visual Studio 用户配置与缓存
+.vs/
+*.user
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+
+# 编译生成的文件
+build/
+Debug/
+Release/
+x64/
+Win32/
+*.obj
+*.pch
+*.pdb
+*.ilk
+*.idb
+*.exp
+*.lib
+*.res
+*.tlog
+*.lastbuildstate
+*.log
+
+# 可执行程序一般不随源码仓库提交
+*.exe
+*.dll
+
+# 系统文件
+Thumbs.db
+Desktop.ini
