@@ -1,6 +1,7 @@
 #pragma once
 
-#define IDD_CHESS_DIALOG         102
+#define IDD_CHESS_DIALOG                102
+#define IDD_RESULT_DIALOG               103
 #define IDR_MAINMENU                    110
 
 #define IDC_BOARD_PLACEHOLDER           1000
@@ -22,7 +23,11 @@
 #define IDC_BUTTON_RESIGN               1016
 #define IDC_CAPTURED_PIECES             1017
 #define IDC_STATIC_CAPTURED_TITLE       1018
+#define IDC_BUTTON_DRAW                 1019
+#define IDC_RESULT_TITLE                1020
+#define IDC_RESULT_DETAIL               1021
 
+#define ID_GAME_DRAW                    32779
 #define ID_GAME_UNDO                    32777
 #define ID_GAME_RESIGN                  32778
 #define ID_FILE_IMPORT                  32771

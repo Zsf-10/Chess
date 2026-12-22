@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
-    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
-    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
@@ -57,9 +63,12 @@
       <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>
-    <Link><SubSystem>Windows</SubSystem><GenerateDebugInformation>true</GenerateDebugInformation></Link>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
     <ResourceCompile>
       <AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>_DEBUG;UNICODE;_UNICODE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -99,6 +108,8 @@
     <ClCompile Include="src\ChessTypes.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\ModernButton.cpp" />
+    <ClCompile Include="src\NoticeImage.cpp" />
+    <ClCompile Include="src\ResultDlg.cpp" />
     <ClCompile Include="src\PieceRules.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -112,11 +123,27 @@
     <ClInclude Include="src\ChessTypes.h" />
     <ClInclude Include="src\framework.h" />
     <ClInclude Include="src\ModernButton.h" />
+    <ClInclude Include="src\NoticeImage.h" />
+    <ClInclude Include="src\ResultDlg.h" />
     <ClInclude Include="src\PieceRules.h" />
     <ClInclude Include="src\targetver.h" />
     <ClInclude Include="src\TextUtils.h" />
   </ItemGroup>
-  <ItemGroup><ResourceCompile Include="Chess.rc" /></ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Chess.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="assets\将军.png" />
+    <Content Include="assets\绝杀.png" />
+    <Content Include="assets\和棋.png" />
+    <Content Include="assets\困毙.png" />
+  </ItemGroup>
+  <Target Name="CopyNoticeAssets" AfterTargets="Build">
+    <ItemGroup>
+      <NoticeAssets Include="$(ProjectDir)assets\*.png" />
+    </ItemGroup>
+    <Copy SourceFiles="@(NoticeAssets)" DestinationFolder="$(OutDir)assets" SkipUnchangedFiles="true" />
+  </Target>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets" />
 </Project>

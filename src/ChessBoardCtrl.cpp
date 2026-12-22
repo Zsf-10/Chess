@@ -53,8 +53,33 @@ void CChessBoardCtrl::SetPosition(
 
 void CChessBoardCtrl::SetNotice(const CString& text, COLORREF color)
 {
+    m_noticeImage.Clear();
     m_notice = text;
     m_noticeColor = color;
+    m_noticeOpacity = 255;
+    Invalidate(FALSE);
+}
+
+bool CChessBoardCtrl::SetNoticeImage(const CString& filePath)
+{
+    m_notice.Empty();
+    m_noticeOpacity = 0;
+    const bool loaded = m_noticeImage.Load(filePath);
+    Invalidate(FALSE);
+    return loaded;
+}
+
+void CChessBoardCtrl::ClearNotice()
+{
+    m_notice.Empty();
+    m_noticeImage.Clear();
+    m_noticeOpacity = 255;
+    Invalidate(FALSE);
+}
+
+void CChessBoardCtrl::SetNoticeOpacity(BYTE opacity)
+{
+    m_noticeOpacity = opacity;
     Invalidate(FALSE);
 }
 
@@ -381,12 +406,21 @@ void CChessBoardCtrl::DrawPieces(CDC& dc, const Geometry& geometry) const
 
 void CChessBoardCtrl::DrawNotice(CDC& dc, const Geometry& geometry) const
 {
-    if (m_notice.IsEmpty()) {
+    if (m_notice.IsEmpty() && !m_noticeImage.IsLoaded()) {
         return;
     }
 
-    // 中央结果牌覆盖在棋盘上，不改动棋子数据，下一局可直接清除。
     const CPoint center = CenterOf(xq::Position{4, 4}, geometry);
+    if (m_noticeImage.IsLoaded()) {
+        const int width = RoundToInt(geometry.cell * 5.4);
+        const int height = RoundToInt(geometry.cell * 4.2);
+        m_noticeImage.Draw(dc, CRect(center.x - width / 2, center.y - height / 2,
+                                     center.x + width / 2, center.y + height / 2),
+                           m_noticeOpacity);
+        return;
+    }
+
+    // 图片缺失时使用文字提示牌，保证程序仍然可玩。
     const int halfWidth = RoundToInt(geometry.cell * 1.75);
     const int halfHeight = RoundToInt(geometry.cell * 0.72);
     CRect banner(center.x - halfWidth, center.y - halfHeight,

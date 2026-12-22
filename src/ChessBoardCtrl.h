@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Board.h"
+#include "NoticeImage.h"
 
 // wParam 为列，lParam 为行；点击有效棋盘交叉点时发给父窗口。
 constexpr UINT WM_XQ_SQUARE_CLICKED = WM_USER + 101;
@@ -15,6 +16,9 @@ public:
                      const std::vector<xq::Move>& legalMoves,
                      const std::optional<xq::Position>& checkedGeneral);
     void SetNotice(const CString& text, COLORREF color = RGB(173, 54, 43));
+    bool SetNoticeImage(const CString& filePath);
+    void ClearNotice();
+    void SetNoticeOpacity(BYTE opacity);
 
 protected:
     afx_msg void OnPaint();
@@ -46,4 +50,6 @@ private:
     std::optional<xq::Position> m_checkedGeneral;
     CString m_notice;
     COLORREF m_noticeColor = RGB(173, 54, 43);
+    CNoticeImage m_noticeImage;
+    BYTE m_noticeOpacity = 255;
 };

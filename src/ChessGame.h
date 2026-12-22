@@ -23,6 +23,10 @@ public:
                   std::string* errorMessage = nullptr);
     bool undoMove(std::string* errorMessage = nullptr);
     bool resign(Side losingSide, std::string* errorMessage = nullptr);
+    bool offerDraw(Side offeringSide, std::string* errorMessage = nullptr);
+    bool respondDrawOffer(bool accepted, std::string* errorMessage = nullptr);
+    bool hasDrawOffer() const;
+    Side drawOfferingSide() const;
 
     bool loadPosition(const Board& board,
                       Side currentSide,
@@ -65,6 +69,7 @@ private:
     Side currentSide_;
     GameStatus status_;
     std::string resultDetail_;
+    Side drawOfferingSide_ = Side::None;
     std::vector<MoveRecord> history_;
     std::vector<Piece> capturedPieces_;
     std::vector<std::string> positionKeys_;

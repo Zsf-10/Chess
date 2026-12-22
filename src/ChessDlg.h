@@ -27,6 +27,7 @@ protected:
     afx_msg void OnStartGame();
     afx_msg void OnUndoMove();
     afx_msg void OnResign();
+    afx_msg void OnOfferDraw();
     afx_msg void OnImportBoard();
     afx_msg void OnExportBoard();
     afx_msg void OnFileExit();
@@ -42,7 +43,11 @@ private:
     void ClearSelection();
     void RefreshView();
     void ShowCheckNotice();
+    void StartNotice(const CString& imageName, const CString& fallbackText,
+                     COLORREF color, bool terminal);
     void ShowGameResult();
+    void PresentResultDialog();
+    CString NoticeAssetPath(const CString& imageName) const;
     void SetMessage(const CString& message);
     bool ConfirmDiscardCurrentGame();
     static CString MoveRecordText(const xq::MoveRecord& record);
@@ -58,6 +63,7 @@ private:
     CModernButton m_exportButton;
     CModernButton m_undoButton;
     CModernButton m_resignButton;
+    CModernButton m_drawButton;
 
     CBrush m_backgroundBrush;
     CFont m_titleFont;
@@ -66,4 +72,9 @@ private:
 
     std::optional<xq::Position> m_selected;
     std::vector<xq::Move> m_selectedMoves;
+
+    bool m_reviewMode = false;
+    bool m_resultDialogShown = false;
+    ULONGLONG m_noticeStartedAt = 0;
+    bool m_terminalNotice = false;
 };

@@ -14,6 +14,8 @@
     <ClCompile Include="src\CapturedPiecesCtrl.cpp"><Filter>界面</Filter></ClCompile>
     <ClCompile Include="src\ChessBoardCtrl.cpp"><Filter>界面</Filter></ClCompile>
     <ClCompile Include="src\ModernButton.cpp"><Filter>界面</Filter></ClCompile>
+    <ClCompile Include="src\NoticeImage.cpp"><Filter>界面</Filter></ClCompile>
+    <ClCompile Include="src\ResultDlg.cpp"><Filter>界面</Filter></ClCompile>
     <ClCompile Include="src\ChessDlg.cpp"><Filter>界面</Filter></ClCompile>
     <ClCompile Include="src\main.cpp"><Filter>界面</Filter></ClCompile>
   </ItemGroup>
@@ -26,6 +28,8 @@
     <ClInclude Include="src\CapturedPiecesCtrl.h"><Filter>界面</Filter></ClInclude>
     <ClInclude Include="src\ChessBoardCtrl.h"><Filter>界面</Filter></ClInclude>
     <ClInclude Include="src\ModernButton.h"><Filter>界面</Filter></ClInclude>
+    <ClInclude Include="src\NoticeImage.h"><Filter>界面</Filter></ClInclude>
+    <ClInclude Include="src\ResultDlg.h"><Filter>界面</Filter></ClInclude>
     <ClInclude Include="src\ChessDlg.h"><Filter>界面</Filter></ClInclude>
     <ClInclude Include="src\framework.h"><Filter>界面</Filter></ClInclude>
     <ClInclude Include="src\targetver.h"><Filter>界面</Filter></ClInclude>
@@ -33,4 +37,10 @@
     <ClInclude Include="resource.h"><Filter>资源文件</Filter></ClInclude>
   </ItemGroup>
   <ItemGroup><ResourceCompile Include="Chess.rc"><Filter>资源文件</Filter></ResourceCompile></ItemGroup>
+  <ItemGroup>
+    <Content Include="assets\将军.png"><Filter>资源文件</Filter></Content>
+    <Content Include="assets\绝杀.png"><Filter>资源文件</Filter></Content>
+    <Content Include="assets\和棋.png"><Filter>资源文件</Filter></Content>
+    <Content Include="assets\困毙.png"><Filter>资源文件</Filter></Content>
+  </ItemGroup>
 </Project>
