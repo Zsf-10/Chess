@@ -3,45 +3,51 @@
 
 #pragma code_page(65001)
 
-IDD_CHESS_DIALOG DIALOGEX 0, 0, 760, 520
+IDD_CHESS_DIALOG DIALOGEX 0, 0, 820, 600
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX
 CAPTION "中国象棋"
 FONT 10, "微软雅黑", 400, 0, 0x86
 BEGIN
-    LTEXT           "棋盘区域", IDC_BOARD_PLACEHOLDER, 16, 16, 420, 480, SS_CENTER | SS_CENTERIMAGE
-    LTEXT           "中国象棋", IDC_STATIC_TITLE, 455, 16, 280, 28
-    LTEXT           "本地双人对战", IDC_STATIC_SUBTITLE, 455, 48, 280, 22
-    GROUPBOX        "对局状态", IDC_STATIC_STATE_GROUP, 455, 80, 280, 102
-    LTEXT           "当前状态：尚未开始", IDC_STATIC_STATUS, 468, 102, 250, 22
-    LTEXT           "行棋方：—", IDC_STATIC_TURN, 468, 130, 250, 22
-    LTEXT           "步数：0 步", IDC_STATIC_MOVES, 468, 158, 250, 22
-    DEFPUSHBUTTON   "开始对局", IDC_BUTTON_START, 455, 180, 280, 30
-    PUSHBUTTON      "导入棋盘", IDC_BUTTON_IMPORT, 455, 218, 136, 28
-    PUSHBUTTON      "导出棋盘", IDC_BUTTON_EXPORT, 599, 218, 136, 28
-    LTEXT           "未选择棋子", IDC_STATIC_SELECTION, 455, 256, 280, 44, SS_LEFT | SS_NOPREFIX
-    LTEXT           "行棋记录", IDC_STATIC_HISTORY_TITLE, 455, 312, 280, 18
-    CONTROL         "", IDC_LIST_HISTORY, "SysListView32", LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP, 455, 336, 280, 128
-    LTEXT           "点击己方棋子，再点击绿色提示位置。", IDC_STATIC_TIP, 455, 474, 280, 18, SS_LEFT | SS_NOPREFIX
-    LTEXT           "", IDC_STATIC_MESSAGE, 16, 500, 720, 16, SS_LEFT | SS_NOPREFIX
+    LTEXT           "棋盘区域", IDC_BOARD_PLACEHOLDER, 16, 16, 440, 550, SS_CENTER | SS_CENTERIMAGE
+    LTEXT           "中国象棋", IDC_STATIC_TITLE, 500, 18, 280, 30
+    LTEXT           "本地双人对战 · 第二版", IDC_STATIC_SUBTITLE, 500, 52, 280, 20
+    GROUPBOX        "对局状态", IDC_STATIC_STATE_GROUP, 500, 82, 280, 96
+    LTEXT           "当前状态：尚未开始", IDC_STATIC_STATUS, 514, 102, 250, 20
+    LTEXT           "行棋方：—", IDC_STATIC_TURN, 514, 128, 250, 20
+    LTEXT           "步数：0 步", IDC_STATIC_MOVES, 514, 154, 250, 20
+    DEFPUSHBUTTON   "开始对局", IDC_BUTTON_START, 500, 190, 280, 30, BS_OWNERDRAW
+    PUSHBUTTON      "导入棋盘", IDC_BUTTON_IMPORT, 500, 228, 136, 28, BS_OWNERDRAW
+    PUSHBUTTON      "导出棋盘", IDC_BUTTON_EXPORT, 644, 228, 136, 28, BS_OWNERDRAW
+    PUSHBUTTON      "悔棋", IDC_BUTTON_UNDO, 500, 264, 136, 28, BS_OWNERDRAW
+    PUSHBUTTON      "认输", IDC_BUTTON_RESIGN, 644, 264, 136, 28, BS_OWNERDRAW
+    LTEXT           "未选择棋子", IDC_STATIC_SELECTION, 500, 302, 280, 44, SS_LEFT | SS_NOPREFIX
+    LTEXT           "被吃棋子", IDC_STATIC_CAPTURED_TITLE, 500, 354, 280, 20
+    LTEXT           "", IDC_CAPTURED_PIECES, 500, 378, 280, 60
+    LTEXT           "行棋记录", IDC_STATIC_HISTORY_TITLE, 500, 448, 280, 20
+    CONTROL         "", IDC_LIST_HISTORY, "SysListView32", LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP, 500, 472, 280, 80
+    LTEXT           "点击棋子查看合法落点 · Ctrl+Z 悔棋", IDC_STATIC_TIP, 500, 560, 280, 18, SS_LEFT | SS_NOPREFIX
+    LTEXT           "", IDC_STATIC_MESSAGE, 16, 578, 760, 16, SS_LEFT | SS_NOPREFIX
 END
 
 IDR_MAINMENU MENU
 BEGIN
     POPUP "文件(&F)"
     BEGIN
-        MENUITEM "导入棋盘(&O)...",        ID_FILE_IMPORT
-        MENUITEM "导出棋盘(&S)...",        ID_FILE_EXPORT
+        MENUITEM "导入对局(&O)...",          ID_FILE_IMPORT
+        MENUITEM "导出对局(&S)...",          ID_FILE_EXPORT
         MENUITEM SEPARATOR
-        MENUITEM "退出(&X)",               ID_FILE_EXIT
+        MENUITEM "退出(&X)",                 ID_FILE_EXIT
     END
     POPUP "对局(&G)"
     BEGIN
-        MENUITEM "开始新对局(&N)",          ID_GAME_NEW
+        MENUITEM "开始新对局(&N)",            ID_GAME_NEW
+        MENUITEM "悔棋(&U)",                 ID_GAME_UNDO
+        MENUITEM "认输(&R)",                 ID_GAME_RESIGN
     END
     POPUP "帮助(&H)"
     BEGIN
-        MENUITEM "操作与规则说明",           ID_HELP_GUIDE
-        MENUITEM "关于本程序",               ID_HELP_ABOUT
+        MENUITEM "操作与规则说明",             ID_HELP_GUIDE
+        MENUITEM "关于本程序",                 ID_HELP_ABOUT
     END
 END
 

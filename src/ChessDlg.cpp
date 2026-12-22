@@ -10,16 +10,25 @@ CString WideString(const std::string& utf8Text)
     return CString(Utf8ToWide(utf8Text).c_str());
 }
 
+constexpr UINT_PTR kNoticeTimer = 1;
+constexpr COLORREF kWindowBackground = RGB(244, 243, 239);
+
 } // namespace
 
 BEGIN_MESSAGE_MAP(CChessDlg, CDialogEx)
     ON_WM_SIZE()
     ON_WM_GETMINMAXINFO()
     ON_WM_CLOSE()
+    ON_WM_TIMER()
+    ON_WM_CTLCOLOR()
     ON_BN_CLICKED(IDC_BUTTON_START, &CChessDlg::OnStartGame)
+    ON_BN_CLICKED(IDC_BUTTON_UNDO, &CChessDlg::OnUndoMove)
+    ON_BN_CLICKED(IDC_BUTTON_RESIGN, &CChessDlg::OnResign)
     ON_BN_CLICKED(IDC_BUTTON_IMPORT, &CChessDlg::OnImportBoard)
     ON_BN_CLICKED(IDC_BUTTON_EXPORT, &CChessDlg::OnExportBoard)
     ON_COMMAND(ID_GAME_NEW, &CChessDlg::OnStartGame)
+    ON_COMMAND(ID_GAME_UNDO, &CChessDlg::OnUndoMove)
+    ON_COMMAND(ID_GAME_RESIGN, &CChessDlg::OnResign)
     ON_COMMAND(ID_FILE_IMPORT, &CChessDlg::OnImportBoard)
     ON_COMMAND(ID_FILE_EXPORT, &CChessDlg::OnExportBoard)
     ON_COMMAND(ID_FILE_EXIT, &CChessDlg::OnFileExit)
@@ -30,6 +39,7 @@ END_MESSAGE_MAP()
 
 CChessDlg::CChessDlg(CWnd* parent)
     : CDialogEx(IDD_CHESS_DIALOG, parent)
+    , m_backgroundBrush(kWindowBackground)
 {
 }
 
@@ -42,18 +52,39 @@ void CChessDlg::DoDataExchange(CDataExchange* dataExchange)
 BOOL CChessDlg::OnInitDialog()
 {
     CDialogEx::OnInitDialog();
+    SetWindowText(L"中国象棋");
 
-    m_history.SetExtendedStyle(
-        m_history.GetExtendedStyle() | LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES);
-    m_history.InsertColumn(0, L"回合", LVCFMT_CENTER, 48);
-    m_history.InsertColumn(1, L"红方", LVCFMT_LEFT, 175);
-    m_history.InsertColumn(2, L"黑方", LVCFMT_LEFT, 175);
+    m_titleFont.CreateFont(-34, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
+                           DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                           CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"微软雅黑");
+    m_subtitleFont.CreatePointFont(100, L"微软雅黑");
+    m_sectionFont.CreateFont(-19, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
+                             DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                             CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"微软雅黑");
+    GetDlgItem(IDC_STATIC_TITLE)->SetFont(&m_titleFont);
+    GetDlgItem(IDC_STATIC_SUBTITLE)->SetFont(&m_subtitleFont);
+    GetDlgItem(IDC_STATIC_HISTORY_TITLE)->SetFont(&m_sectionFont);
+    GetDlgItem(IDC_STATIC_CAPTURED_TITLE)->SetFont(&m_sectionFont);
+
+    m_startButton.SubclassDlgItem(IDC_BUTTON_START, this);
+    m_importButton.SubclassDlgItem(IDC_BUTTON_IMPORT, this);
+    m_exportButton.SubclassDlgItem(IDC_BUTTON_EXPORT, this);
+    m_undoButton.SubclassDlgItem(IDC_BUTTON_UNDO, this);
+    m_resignButton.SubclassDlgItem(IDC_BUTTON_RESIGN, this);
+    m_startButton.SetVisualStyle(CModernButton::VisualStyle::Primary);
+    m_resignButton.SetVisualStyle(CModernButton::VisualStyle::Danger);
+
+    m_history.SetExtendedStyle(m_history.GetExtendedStyle() | LVS_EX_FULLROWSELECT);
+    m_history.InsertColumn(0, L"#", LVCFMT_CENTER, 40);
+    m_history.InsertColumn(1, L"红方", LVCFMT_LEFT, 160);
+    m_history.InsertColumn(2, L"黑方", LVCFMT_LEFT, 160);
+    m_history.SetBkColor(RGB(255, 255, 255));
+    m_history.SetTextBkColor(RGB(255, 255, 255));
 
     if (m_menu.LoadMenu(IDR_MAINMENU)) {
         SetMenu(&m_menu);
     }
 
-    // 资源编辑器中的占位静态文本只用于确定初始位置，随后由棋盘控件替换。
     CWnd* placeholder = GetDlgItem(IDC_BOARD_PLACEHOLDER);
     CRect boardRect(16, 16, 500, 600);
     if (placeholder != nullptr) {
@@ -63,12 +94,36 @@ BOOL CChessDlg::OnInitDialog()
     }
     m_board.Create(this, boardRect, IDC_BOARD_PLACEHOLDER);
 
+    CWnd* capturedPlaceholder = GetDlgItem(IDC_CAPTURED_PIECES);
+    CRect capturedRect(500, 400, 740, 490);
+    if (capturedPlaceholder != nullptr) {
+        capturedPlaceholder->GetWindowRect(&capturedRect);
+        ScreenToClient(&capturedRect);
+        capturedPlaceholder->DestroyWindow();
+    }
+    m_captured.Create(this, capturedRect, IDC_CAPTURED_PIECES);
+
     CRect client;
     GetClientRect(&client);
     LayoutControls(client.Width(), client.Height());
     RefreshView();
-    SetMessage(L"点击“开始对局”后，由红方先行。");
+    SetMessage(L"点击“开始对局”，由红方先行。Ctrl+Z 可悔棋。");
     return TRUE;
+}
+
+BOOL CChessDlg::PreTranslateMessage(MSG* message)
+{
+    if (message->message == WM_KEYDOWN && (GetKeyState(VK_CONTROL) & 0x8000)) {
+        if (message->wParam == 'Z') {
+            OnUndoMove();
+            return TRUE;
+        }
+        if (message->wParam == 'N') {
+            OnStartGame();
+            return TRUE;
+        }
+    }
+    return CDialogEx::PreTranslateMessage(message);
 }
 
 void CChessDlg::OnSize(UINT type, int width, int height)
@@ -81,143 +136,199 @@ void CChessDlg::OnSize(UINT type, int width, int height)
 
 void CChessDlg::OnGetMinMaxInfo(MINMAXINFO* info)
 {
-    // 限制最小尺寸，避免右侧按钮和行棋记录被压缩到无法使用。
     info->ptMinTrackSize.x = 1000;
-    info->ptMinTrackSize.y = 720;
+    info->ptMinTrackSize.y = 740;
     CDialogEx::OnGetMinMaxInfo(info);
 }
 
 void CChessDlg::LayoutControls(int width, int height)
 {
-    if (width < 400 || height < 400) {
-        return;
-    }
+    if (width < 500 || height < 600) return;
 
-    constexpr int margin = 24;
-    constexpr int gap = 22;
-    const int sideWidth = std::clamp(width / 3, 310, 380);
+    constexpr int margin = 26;
+    constexpr int gap = 24;
+    const int sideWidth = std::clamp(width / 3, 340, 400);
     const int sideX = width - margin - sideWidth;
-    const int boardWidth = std::max(200, sideX - gap - margin);
-    const int boardHeight = std::max(300, height - margin * 2 - 28);
+    const int boardWidth = std::max(240, sideX - gap - margin);
+    const int boardHeight = std::max(400, height - margin * 2 - 30);
     m_board.MoveWindow(margin, margin, boardWidth, boardHeight);
 
-    auto moveControl = [this](int id, int x, int y, int w, int h) {
+    auto move = [this](int id, int x, int y, int w, int h) {
         CWnd* control = GetDlgItem(id);
-        if (control != nullptr) {
-            control->MoveWindow(x, y, w, h);
-        }
+        if (control != nullptr) control->MoveWindow(x, y, w, h);
     };
 
-    // 给中文字体预留足够的实际像素高度，避免高 DPI 下字形顶部被裁切。
-    moveControl(IDC_STATIC_TITLE, sideX, margin, sideWidth, 40);
-    moveControl(IDC_STATIC_SUBTITLE, sideX, margin + 44, sideWidth, 28);
-    moveControl(IDC_STATIC_STATE_GROUP, sideX, margin + 84, sideWidth, 142);
-    moveControl(IDC_STATIC_STATUS, sideX + 14, margin + 112, sideWidth - 28, 26);
-    moveControl(IDC_STATIC_TURN, sideX + 14, margin + 146, sideWidth - 28, 26);
-    moveControl(IDC_STATIC_MOVES, sideX + 14, margin + 180, sideWidth - 28, 26);
-    moveControl(IDC_BUTTON_START, sideX, margin + 242, sideWidth, 44);
-    moveControl(IDC_BUTTON_IMPORT, sideX, margin + 298, (sideWidth - 10) / 2, 40);
-    moveControl(IDC_BUTTON_EXPORT, sideX + (sideWidth + 10) / 2,
-                margin + 298, (sideWidth - 10) / 2, 40);
-    moveControl(IDC_STATIC_SELECTION, sideX, margin + 352, sideWidth, 78);
-    moveControl(IDC_STATIC_HISTORY_TITLE, sideX, margin + 444, sideWidth, 28);
-
-    const int historyY = margin + 480;
-    const int historyHeight = std::max(100, height - historyY - 92);
-    moveControl(IDC_LIST_HISTORY, sideX, historyY, sideWidth, historyHeight);
-    moveControl(IDC_STATIC_TIP, sideX, height - 70, sideWidth, 42);
-    moveControl(IDC_STATIC_MESSAGE, margin, height - 26, width - margin * 2, 20);
-
-    // 侧栏宽度变化时同步调整两列着法文字的显示宽度。
-    if (m_history.GetSafeHwnd() != nullptr) {
-        const int moveColumnWidth = std::max(100, (sideWidth - 56) / 2);
-        m_history.SetColumnWidth(1, moveColumnWidth);
-        m_history.SetColumnWidth(2, moveColumnWidth);
+    const bool compact = height < 850;
+    int historyY = 0;
+    if (compact) {
+        // 矮窗口压缩垂直留白，但保留所有功能，不让控件互相覆盖。
+        move(IDC_STATIC_TITLE, sideX, 14, sideWidth, 38);
+        move(IDC_STATIC_SUBTITLE, sideX, 50, sideWidth, 24);
+        move(IDC_STATIC_STATE_GROUP, sideX, 78, sideWidth, 118);
+        move(IDC_STATIC_STATUS, sideX + 16, 98, sideWidth - 32, 24);
+        move(IDC_STATIC_TURN, sideX + 16, 126, sideWidth - 32, 24);
+        move(IDC_STATIC_MOVES, sideX + 16, 154, sideWidth - 32, 24);
+        move(IDC_BUTTON_START, sideX, 208, sideWidth, 40);
+        move(IDC_BUTTON_IMPORT, sideX, 258, (sideWidth - 10) / 2, 36);
+        move(IDC_BUTTON_EXPORT, sideX + (sideWidth + 10) / 2, 258, (sideWidth - 10) / 2, 36);
+        move(IDC_BUTTON_UNDO, sideX, 304, (sideWidth - 10) / 2, 36);
+        move(IDC_BUTTON_RESIGN, sideX + (sideWidth + 10) / 2, 304, (sideWidth - 10) / 2, 36);
+        move(IDC_STATIC_SELECTION, sideX, 350, sideWidth, 58);
+        move(IDC_STATIC_CAPTURED_TITLE, sideX, 416, sideWidth, 24);
+        move(IDC_CAPTURED_PIECES, sideX, 444, sideWidth, 74);
+        move(IDC_STATIC_HISTORY_TITLE, sideX, 530, sideWidth, 24);
+        historyY = 558;
+    } else {
+        move(IDC_STATIC_TITLE, sideX, margin, sideWidth, 44);
+        move(IDC_STATIC_SUBTITLE, sideX, margin + 46, sideWidth, 28);
+        move(IDC_STATIC_STATE_GROUP, sideX, margin + 84, sideWidth, 142);
+        move(IDC_STATIC_STATUS, sideX + 16, margin + 112, sideWidth - 32, 26);
+        move(IDC_STATIC_TURN, sideX + 16, margin + 146, sideWidth - 32, 26);
+        move(IDC_STATIC_MOVES, sideX + 16, margin + 180, sideWidth - 32, 26);
+        move(IDC_BUTTON_START, sideX, margin + 242, sideWidth, 44);
+        move(IDC_BUTTON_IMPORT, sideX, margin + 298, (sideWidth - 10) / 2, 40);
+        move(IDC_BUTTON_EXPORT, sideX + (sideWidth + 10) / 2, margin + 298,
+             (sideWidth - 10) / 2, 40);
+        move(IDC_BUTTON_UNDO, sideX, margin + 350, (sideWidth - 10) / 2, 40);
+        move(IDC_BUTTON_RESIGN, sideX + (sideWidth + 10) / 2, margin + 350,
+             (sideWidth - 10) / 2, 40);
+        move(IDC_STATIC_SELECTION, sideX, margin + 406, sideWidth, 70);
+        move(IDC_STATIC_CAPTURED_TITLE, sideX, margin + 490, sideWidth, 28);
+        move(IDC_CAPTURED_PIECES, sideX, margin + 524, sideWidth, 88);
+        move(IDC_STATIC_HISTORY_TITLE, sideX, margin + 628, sideWidth, 28);
+        historyY = margin + 664;
     }
+
+    const int historyHeight = std::max(70, height - historyY - 82);
+    move(IDC_LIST_HISTORY, sideX, historyY, sideWidth, historyHeight);
+    move(IDC_STATIC_TIP, sideX, height - 58, sideWidth, 32);
+    move(IDC_STATIC_MESSAGE, margin, height - 26, width - margin * 2, 20);
+
+    const int moveColumnWidth = std::max(100, (sideWidth - 48) / 2);
+    m_history.SetColumnWidth(1, moveColumnWidth);
+    m_history.SetColumnWidth(2, moveColumnWidth);
+}
+
+HBRUSH CChessDlg::OnCtlColor(CDC* dc, CWnd* wnd, UINT ctlColor)
+{
+    if (ctlColor == CTLCOLOR_STATIC || ctlColor == CTLCOLOR_DLG) {
+        dc->SetBkColor(kWindowBackground);
+        dc->SetTextColor(RGB(53, 56, 60));
+        if (wnd != nullptr) {
+            const int id = wnd->GetDlgCtrlID();
+            if (id == IDC_STATIC_TITLE) dc->SetTextColor(RGB(34, 65, 54));
+            else if (id == IDC_STATIC_SUBTITLE || id == IDC_STATIC_TIP
+                     || id == IDC_STATIC_MESSAGE) dc->SetTextColor(RGB(112, 116, 119));
+            else if (id == IDC_STATIC_TURN) dc->SetTextColor(RGB(157, 54, 45));
+        }
+        return m_backgroundBrush;
+    }
+    return CDialogEx::OnCtlColor(dc, wnd, ctlColor);
 }
 
 bool CChessDlg::ConfirmDiscardCurrentGame()
 {
-    if (!m_game.isPlaying() || m_game.history().empty()) {
-        return true;
-    }
-
-    const int answer = AfxMessageBox(
-        L"当前对局尚未结束，此操作会清空行棋记录。是否继续？",
-        MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2);
-    return answer == IDYES;
+    if (!m_game.isPlaying() || m_game.history().empty()) return true;
+    return AfxMessageBox(L"当前对局尚未结束，此操作会清空行棋记录。是否继续？",
+                         MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES;
 }
 
 void CChessDlg::OnStartGame()
 {
-    if (!ConfirmDiscardCurrentGame()) {
-        return;
-    }
-
+    if (!ConfirmDiscardCurrentGame()) return;
+    KillTimer(kNoticeTimer);
     m_game.startNewGame();
     ClearSelection();
+    m_board.SetNotice(L"");
     RefreshView();
     SetMessage(L"新对局开始，红方先行。");
 }
 
-void CChessDlg::OnImportBoard()
+void CChessDlg::OnUndoMove()
 {
-    if (!ConfirmDiscardCurrentGame()) {
-        return;
-    }
-
-    const CString filter =
-        L"中国象棋棋盘 (*.xqboard)|*.xqboard|所有文件 (*.*)|*.*||";
-    CFileDialog fileDialog(TRUE, L"xqboard", nullptr,
-                           OFN_FILEMUSTEXIST | OFN_HIDEREADONLY,
-                           filter, this);
-    if (fileDialog.DoModal() != IDOK) {
-        return;
-    }
-
-    const std::string path = WideToUtf8(
-        std::wstring(fileDialog.GetPathName().GetString()));
-    xq::Board loadedBoard;
-    xq::Side currentSide = xq::Side::Red;
-    std::vector<xq::Move> loadedHistory;
     std::string error;
-    if (!xq::BoardSerializer::loadFromFile(
-            path, loadedBoard, currentSide, loadedHistory, &error)
-        || !m_game.loadGame(loadedBoard, currentSide, loadedHistory, &error)) {
-        AfxMessageBox(WideString(error), MB_ICONWARNING);
+    if (!m_game.undoMove(&error)) {
+        SetMessage(WideString(error));
         return;
     }
-
+    KillTimer(kNoticeTimer);
     ClearSelection();
+    m_board.SetNotice(L"");
     RefreshView();
-    CString importMessage;
-    importMessage.Format(L"导入成功，已恢复 %d 步行棋记录。", m_game.moveCount());
-    SetMessage(importMessage);
+    SetMessage(L"已撤销上一步，最后一条行棋记录已删除。");
+    ShowCheckNotice();
+}
+
+void CChessDlg::OnResign()
+{
     if (!m_game.isPlaying()) {
+        SetMessage(L"只有进行中的对局可以认输。");
+        return;
+    }
+    const CString side = WideString(xq::sideName(m_game.currentSide()));
+    const int answer = AfxMessageBox(
+        L"确认由" + side + L"认输吗？对方将直接获胜。",
+        MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2);
+    if (answer != IDYES) return;
+
+    std::string error;
+    if (m_game.resign(m_game.currentSide(), &error)) {
+        ClearSelection();
+        RefreshView();
         ShowGameResult();
     }
 }
 
-void CChessDlg::OnExportBoard()
+void CChessDlg::OnImportBoard()
 {
-    const CString filter = L"中国象棋棋盘 (*.xqboard)|*.xqboard||";
-    CFileDialog fileDialog(FALSE, L"xqboard", L"我的对局.xqboard",
-                           OFN_OVERWRITEPROMPT | OFN_HIDEREADONLY,
-                           filter, this);
-    if (fileDialog.DoModal() != IDOK) {
-        return;
-    }
+    if (!ConfirmDiscardCurrentGame()) return;
+    const CString filter = L"中国象棋对局 (*.xqboard)|*.xqboard|所有文件 (*.*)|*.*||";
+    CFileDialog dialog(TRUE, L"xqboard", nullptr,
+                       OFN_FILEMUSTEXIST | OFN_HIDEREADONLY, filter, this);
+    if (dialog.DoModal() != IDOK) return;
 
-    const std::string path = WideToUtf8(
-        std::wstring(fileDialog.GetPathName().GetString()));
+    const std::string path = WideToUtf8(std::wstring(dialog.GetPathName().GetString()));
+    xq::Board board;
+    xq::Board openingBoard;
+    xq::Side side = xq::Side::Red;
+    xq::Side openingSide = xq::Side::Red;
+    xq::GameStatus status = xq::GameStatus::Ready;
+    std::vector<xq::Move> history;
     std::string error;
-    if (!xq::BoardSerializer::saveToFile(
-            path, m_game.board(), m_game.currentSide(), m_game.history(), &error)) {
+    if (!xq::BoardSerializer::loadFromFile(path, board, side, history, status,
+                                           openingBoard, openingSide, &error)
+        || !m_game.loadGame(board, side, history, status, openingBoard, openingSide, &error)) {
         AfxMessageBox(WideString(error), MB_ICONWARNING);
         return;
     }
 
-    SetMessage(L"棋盘已导出：" + fileDialog.GetPathName());
+    KillTimer(kNoticeTimer);
+    ClearSelection();
+    m_board.SetNotice(L"");
+    RefreshView();
+    CString message;
+    message.Format(L"导入成功，已恢复 %d 步行棋记录。", m_game.moveCount());
+    SetMessage(message);
+    if (m_game.isGameOver()) ShowGameResult();
+    else ShowCheckNotice();
+}
+
+void CChessDlg::OnExportBoard()
+{
+    const CString filter = L"中国象棋对局 (*.xqboard)|*.xqboard||";
+    CFileDialog dialog(FALSE, L"xqboard", L"我的对局.xqboard",
+                       OFN_OVERWRITEPROMPT | OFN_HIDEREADONLY, filter, this);
+    if (dialog.DoModal() != IDOK) return;
+
+    const std::string path = WideToUtf8(std::wstring(dialog.GetPathName().GetString()));
+    std::string error;
+    if (!xq::BoardSerializer::saveToFile(path, m_game.board(), m_game.currentSide(),
+                                         m_game.history(), m_game.status(),
+                                         m_game.openingBoard(), m_game.openingSide(), &error)) {
+        AfxMessageBox(WideString(error), MB_ICONWARNING);
+        return;
+    }
+    SetMessage(L"对局已导出：" + dialog.GetPathName());
 }
 
 LRESULT CChessDlg::OnBoardSquareClicked(WPARAM wParam, LPARAM lParam)
@@ -225,29 +336,23 @@ LRESULT CChessDlg::OnBoardSquareClicked(WPARAM wParam, LPARAM lParam)
     if (!m_game.isPlaying()) {
         SetMessage(m_game.status() == xq::GameStatus::Ready
                        ? L"请先点击“开始对局”。"
-                       : L"本局已经结束，可开始新对局或导入棋盘。");
+                       : L"本局已经结束，可悔棋、开始新对局或导入对局。");
         return 0;
     }
 
-    const xq::Position clicked{
-        static_cast<int>(wParam), static_cast<int>(lParam)};
+    const xq::Position clicked{static_cast<int>(wParam), static_cast<int>(lParam)};
     const xq::Piece piece = m_game.board().at(clicked);
-
     if (m_selected && clicked == *m_selected) {
         ClearSelection();
         RefreshView();
         return 0;
     }
-
-    // 点击当前方其他棋子时直接切换选择，不把它误判为吃己方子。
     if (piece.side == m_game.currentSide()) {
         SelectPiece(clicked);
         return 0;
     }
-
     if (!m_selected) {
-        SetMessage(L"请先选择" + WideString(xq::sideName(m_game.currentSide()))
-                   + L"棋子。");
+        SetMessage(L"请先选择" + WideString(xq::sideName(m_game.currentSide())) + L"棋子。");
         return 0;
     }
 
@@ -257,17 +362,14 @@ LRESULT CChessDlg::OnBoardSquareClicked(WPARAM wParam, LPARAM lParam)
         return 0;
     }
 
+    KillTimer(kNoticeTimer);
+    m_board.SetNotice(L"");
     ClearSelection();
     RefreshView();
-    if (m_game.isPlaying() && m_game.isInCheck(m_game.currentSide())) {
-        SetMessage(L"将军！请" + WideString(xq::sideName(m_game.currentSide()))
-                   + L"应将。");
-    } else {
+    if (m_game.isGameOver()) ShowGameResult();
+    else {
         SetMessage(L"走子成功。");
-    }
-
-    if (!m_game.isPlaying()) {
-        ShowGameResult();
+        ShowCheckNotice();
     }
     return 0;
 }
@@ -299,40 +401,34 @@ void CChessDlg::RefreshView()
     }
     m_board.SetPosition(m_game.board(), m_game.lastMove(), m_selected,
                         m_selectedMoves, checkedGeneral);
+    m_captured.SetPieces(m_game.capturedPieces());
 
     CString status = L"当前状态：" + WideString(xq::statusText(m_game.status()));
-    if (m_game.isPlaying() && m_game.isInCheck(m_game.currentSide())) {
-        status += L" · 将军！";
-    }
+    if (m_game.isPlaying() && m_game.isInCheck(m_game.currentSide())) status += L" · 将军";
     SetDlgItemText(IDC_STATIC_STATUS, status);
-
-    CString turn = L"行棋方：—";
-    if (m_game.isPlaying()) {
-        turn = L"行棋方：" + WideString(xq::sideName(m_game.currentSide()));
-    }
-    SetDlgItemText(IDC_STATIC_TURN, turn);
-
+    SetDlgItemText(IDC_STATIC_TURN, m_game.isPlaying()
+                       ? L"行棋方：" + WideString(xq::sideName(m_game.currentSide()))
+                       : L"行棋方：—");
     CString moves;
     moves.Format(L"步数：%d 步", m_game.moveCount());
     SetDlgItemText(IDC_STATIC_MOVES, moves);
     SetDlgItemText(IDC_BUTTON_START,
-                    m_game.status() == xq::GameStatus::Ready
-                        ? L"开始对局"
-                        : L"重新开始");
+                   m_game.status() == xq::GameStatus::Ready ? L"开始对局" : L"重新开始");
+    GetDlgItem(IDC_BUTTON_UNDO)->EnableWindow(m_game.canUndo());
+    GetDlgItem(IDC_BUTTON_RESIGN)->EnableWindow(m_game.isPlaying());
 
     if (m_selected) {
         const xq::Piece piece = m_game.board().at(*m_selected);
         CString selection;
-        selection.Format(
-            L"已选：%s%s\n%s\n共 %d 个合法落点",
-            WideString(xq::sideName(piece.side)).GetString(),
-            WideString(xq::pieceName(piece.type, piece.side)).GetString(),
-            WideString(xq::positionText(*m_selected)).GetString(),
-            static_cast<int>(m_selectedMoves.size()));
+        selection.Format(L"已选：%s%s    %s\n共 %d 个合法落点",
+                         WideString(xq::sideName(piece.side)).GetString(),
+                         WideString(xq::pieceName(piece.type, piece.side)).GetString(),
+                         WideString(xq::positionText(*m_selected)).GetString(),
+                         static_cast<int>(m_selectedMoves.size()));
         SetDlgItemText(IDC_STATIC_SELECTION, selection);
     } else {
         SetDlgItemText(IDC_STATIC_SELECTION,
-                        L"未选择棋子\n点击当前行棋方的棋子查看合法落点。");
+                       L"未选择棋子\n点击当前行棋方的棋子查看合法落点。");
     }
 
     const auto& history = m_game.history();
@@ -342,7 +438,6 @@ void CChessDlg::RefreshView()
         CString round;
         round.Format(L"%d", row + 1);
         m_history.InsertItem(row, round);
-
         const std::size_t redIndex = static_cast<std::size_t>(row * 2);
         if (redIndex < history.size()) {
             m_history.SetItemText(row, 1, MoveRecordText(history[redIndex]));
@@ -352,31 +447,38 @@ void CChessDlg::RefreshView()
             m_history.SetItemText(row, 2, MoveRecordText(history[blackIndex]));
         }
     }
-    if (rowCount > 0) {
-        m_history.EnsureVisible(rowCount - 1, FALSE);
+    if (rowCount > 0) m_history.EnsureVisible(rowCount - 1, FALSE);
+}
+
+void CChessDlg::ShowCheckNotice()
+{
+    if (m_game.isPlaying() && m_game.isInCheck(m_game.currentSide())) {
+        m_board.SetNotice(L"将  军", RGB(183, 58, 45));
+        SetMessage(L"将军！请" + WideString(xq::sideName(m_game.currentSide())) + L"应将。");
+        SetTimer(kNoticeTimer, 1500, nullptr);
     }
 }
 
 void CChessDlg::ShowGameResult()
 {
-    if (m_game.status() != xq::GameStatus::RedWon
-        && m_game.status() != xq::GameStatus::BlackWon) {
-        return;
+    if (!m_game.isGameOver()) return;
+    KillTimer(kNoticeTimer);
+    if (m_game.status() == xq::GameStatus::Draw) {
+        m_board.SetNotice(L"和  棋", RGB(68, 104, 88));
+    } else {
+        m_board.SetNotice(L"绝  杀", RGB(173, 50, 40));
     }
+    SetMessage(WideString(m_game.resultDetail()));
+    AfxMessageBox(WideString(m_game.resultDetail()), MB_ICONINFORMATION);
+}
 
-    const xq::Side winner = m_game.status() == xq::GameStatus::RedWon
-        ? xq::Side::Red
-        : xq::Side::Black;
-    const xq::Side loser = xq::oppositeSide(winner);
-    const CString reason = m_game.isInCheck(loser)
-        ? L"对方将帅已无路可走（将死）。"
-        : L"对方无任何合法着法（困毙）。";
-
-    CString result;
-    result.Format(L"%s获胜！\n%s\n总步数：%d 步。",
-                  WideString(xq::sideName(winner)).GetString(),
-                  reason.GetString(), m_game.moveCount());
-    AfxMessageBox(result, MB_ICONINFORMATION);
+void CChessDlg::OnTimer(UINT_PTR timerId)
+{
+    if (timerId == kNoticeTimer) {
+        KillTimer(kNoticeTimer);
+        if (m_game.isPlaying()) m_board.SetNotice(L"");
+    }
+    CDialogEx::OnTimer(timerId);
 }
 
 void CChessDlg::SetMessage(const CString& message)
@@ -391,33 +493,30 @@ void CChessDlg::OnFileExit()
 
 void CChessDlg::OnClose()
 {
-    if (ConfirmDiscardCurrentGame()) {
-        CDialogEx::OnClose();
-    }
+    KillTimer(kNoticeTimer);
+    if (ConfirmDiscardCurrentGame()) CDialogEx::OnClose();
 }
 
 void CChessDlg::OnHelpGuide()
 {
     AfxMessageBox(
         L"基本操作\n"
-        L"点击“开始对局”，红方先行。点击己方棋子后，绿色圆点表示可走的空位，"
-        L"绿色圆圈表示可吃子的对方棋子。再次点击已选棋子可取消选择。\n\n"
-        L"第一版规则\n"
-        L"支持将帅九宫、飞将、士仕斜行、象相不过河与塞象眼、马腿、车直行、"
-        L"炮架、兵卒过河，以及禁止送将和将帅照面。被将死或困毙的一方判负。\n\n"
+        L"红方先行。点击己方棋子后，绿色圆点表示可走的空位，绿色圆圈表示可吃子位置。"
+        L"“悔棋”或 Ctrl+Z 撤销一步并删除最后一条记录；“认输”使对方直接获胜。\n\n"
+        L"终局规则\n"
+        L"支持将死、困毙、认输、三次重复局面和长将裁定。同一局面且同一方行棋出现三次时，"
+        L"单方连续将军构成长将，长将方判负；其他循环判和。\n\n"
         L"导入与导出\n"
-        L"新版导出会保存当前布局、行棋方和行棋历史；导入 .xqboard 文件后，"
-        L"会恢复记录并可以继续进行本地双人对战。旧版仅布局文件也可以导入，"
-        L"但其中没有可恢复的历史记录。",
+        L"新版文件保存起始局面、当前局面、行棋方、终局状态和历史着法。"
+        L"旧版文件也可导入，但旧文件没有的数据无法恢复。",
         MB_ICONINFORMATION);
 }
 
 void CChessDlg::OnHelpAbout()
 {
     AfxMessageBox(
-        L"中国象棋\n\n"
-        L"基于 C++17、Visual Studio 2022 与 MFC。\n"
-        L"规则引擎与图形界面分离，棋子由程序使用 GDI 实时绘制，"
-        L"不依赖 Qt、外部图片、网络服务或第三方象棋引擎。",
+        L"中国象棋\n\n基于 C++17、Visual Studio 2022 与 MFC。\n"
+        L"第二版：悔棋、认输、重复局面与长将裁定、被吃棋子陈列和全新界面。\n"
+        L"规则引擎与图形界面分离，不依赖外部象棋引擎。",
         MB_ICONINFORMATION);
 }

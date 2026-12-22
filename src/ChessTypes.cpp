@@ -124,6 +124,8 @@ std::string statusText(GameStatus status)
         return "红方获胜";
     case GameStatus::BlackWon:
         return "黑方获胜";
+    case GameStatus::Draw:
+        return "和棋";
     default:
         return "未知状态";
     }

@@ -26,6 +26,28 @@ void trimCarriageReturn(std::string& line)
     }
 }
 
+std::string statusCode(GameStatus status)
+{
+    switch (status) {
+    case GameStatus::Playing: return "PLAYING";
+    case GameStatus::RedWon: return "RED_WON";
+    case GameStatus::BlackWon: return "BLACK_WON";
+    case GameStatus::Draw: return "DRAW";
+    default: return "READY";
+    }
+}
+
+bool decodeStatus(const std::string& code, GameStatus& status)
+{
+    if (code == "READY") status = GameStatus::Ready;
+    else if (code == "PLAYING") status = GameStatus::Playing;
+    else if (code == "RED_WON") status = GameStatus::RedWon;
+    else if (code == "BLACK_WON") status = GameStatus::BlackWon;
+    else if (code == "DRAW") status = GameStatus::Draw;
+    else return false;
+    return true;
+}
+
 } // namespace
 
 char BoardSerializer::encodePiece(const Piece& piece)
@@ -133,6 +155,9 @@ bool BoardSerializer::saveToFile(const std::string& filePath,
                                  const Board& board,
                                  Side currentSide,
                                  const std::vector<MoveRecord>& history,
+                                 GameStatus status,
+                                 const Board& openingBoard,
+                                 Side openingSide,
                                  std::string* errorMessage)
 {
     if (!validatePosition(board, errorMessage)) {
@@ -141,14 +166,29 @@ bool BoardSerializer::saveToFile(const std::string& filePath,
     if (currentSide != Side::Red && currentSide != Side::Black) {
         return setError(errorMessage, "无法保存无效的行棋方。");
     }
+    if (openingSide != Side::Red && openingSide != Side::Black) {
+        return setError(errorMessage, "无法保存无效的起始行棋方。");
+    }
+    if (!validatePosition(openingBoard, errorMessage)) {
+        return false;
+    }
 
     std::ofstream output(std::filesystem::u8path(filePath), std::ios::trunc);
     if (!output.is_open()) {
         return setError(errorMessage, "无法创建文件，请检查路径和写入权限。");
     }
 
-    output << "XQBOARD 2\n";
+    output << "XQBOARD 3\n";
     output << "TURN " << (currentSide == Side::Red ? "RED" : "BLACK") << "\n";
+    output << "STATUS " << statusCode(status) << "\n";
+    output << "ORIGIN_TURN " << (openingSide == Side::Red ? "RED" : "BLACK") << "\n";
+    for (int y = 0; y < kBoardRows; ++y) {
+        output << "ORIGIN_ROW " << y << ' ';
+        for (int x = 0; x < kBoardColumns; ++x) {
+            output << encodePiece(openingBoard.at(Position{x, y}));
+        }
+        output << '\n';
+    }
 
     for (int y = 0; y < kBoardRows; ++y) {
         output << "ROW " << y << ' ';
@@ -174,6 +214,9 @@ bool BoardSerializer::loadFromFile(const std::string& filePath,
                                    Board& board,
                                    Side& currentSide,
                                    std::vector<Move>& history,
+                                   GameStatus& status,
+                                   Board& openingBoard,
+                                   Side& openingSide,
                                    std::string* errorMessage)
 {
     std::ifstream input(std::filesystem::u8path(filePath));
@@ -188,7 +231,8 @@ bool BoardSerializer::loadFromFile(const std::string& filePath,
     trimCarriageReturn(line);
     const bool isVersion1 = line == "XQBOARD 1";
     const bool isVersion2 = line == "XQBOARD 2";
-    if (!isVersion1 && !isVersion2) {
+    const bool isVersion3 = line == "XQBOARD 3";
+    if (!isVersion1 && !isVersion2 && !isVersion3) {
         return setError(errorMessage, "文件头无效或版本不受支持，请选择本程序导出的 .xqboard 文件。");
     }
 
@@ -202,6 +246,63 @@ bool BoardSerializer::loadFromFile(const std::string& filePath,
         currentSide = Side::Black;
     } else {
         return setError(errorMessage, "行棋方信息无效，应为 TURN RED 或 TURN BLACK。");
+    }
+
+    status = GameStatus::Ready; // v1/v2 未保存终局状态，载入后根据重放推导。
+    if (isVersion3) {
+        if (!std::getline(input, line)) {
+            return setError(errorMessage, "文件缺少对局状态信息。");
+        }
+        trimCarriageReturn(line);
+        std::istringstream statusStream(line);
+        std::string label;
+        std::string code;
+        std::string extra;
+        statusStream >> label >> code;
+        if (label != "STATUS" || !decodeStatus(code, status) || (statusStream >> extra)) {
+            return setError(errorMessage, "对局状态信息无效。");
+        }
+    }
+
+    openingBoard.resetToInitialPosition();
+    openingSide = Side::Red;
+    if (isVersion3) {
+        if (!std::getline(input, line)) {
+            return setError(errorMessage, "文件缺少起始行棋方。");
+        }
+        trimCarriageReturn(line);
+        if (line == "ORIGIN_TURN RED") openingSide = Side::Red;
+        else if (line == "ORIGIN_TURN BLACK") openingSide = Side::Black;
+        else return setError(errorMessage, "起始行棋方信息无效。");
+
+        openingBoard.clear();
+        for (int expectedRow = 0; expectedRow < kBoardRows; ++expectedRow) {
+            if (!std::getline(input, line)) {
+                return setError(errorMessage, "文件中的起始棋盘不完整。");
+            }
+            trimCarriageReturn(line);
+            std::istringstream rowStream(line);
+            std::string label;
+            std::string codes;
+            std::string extra;
+            int actualRow = -1;
+            rowStream >> label >> actualRow >> codes;
+            if (label != "ORIGIN_ROW" || actualRow != expectedRow
+                || codes.size() != kBoardColumns || (rowStream >> extra)) {
+                return setError(errorMessage, "起始棋盘第 " + std::to_string(expectedRow)
+                                    + " 行格式无效。");
+            }
+            for (int x = 0; x < kBoardColumns; ++x) {
+                Piece piece;
+                if (!decodePiece(codes[static_cast<std::size_t>(x)], piece)) {
+                    return setError(errorMessage, "起始棋盘包含无法识别的棋子。");
+                }
+                openingBoard.setPiece(Position{x, expectedRow}, piece);
+            }
+        }
+        if (!validatePosition(openingBoard, errorMessage)) {
+            return false;
+        }
     }
 
     Board loadedBoard;
@@ -240,7 +341,7 @@ bool BoardSerializer::loadFromFile(const std::string& filePath,
     trimCarriageReturn(line);
 
     std::vector<Move> loadedHistory;
-    if (isVersion2) {
+    if (isVersion2 || isVersion3) {
         std::istringstream historyHeader(line);
         std::string label;
         int moveCount = -1;

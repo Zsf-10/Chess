@@ -3,6 +3,8 @@
 #include "resource.h"
 #include "ChessBoardCtrl.h"
 #include "ChessGame.h"
+#include "CapturedPiecesCtrl.h"
+#include "ModernButton.h"
 
 class CChessDlg final : public CDialogEx {
 public:
@@ -15,11 +17,16 @@ public:
 protected:
     void DoDataExchange(CDataExchange* dataExchange) override;
     BOOL OnInitDialog() override;
+    BOOL PreTranslateMessage(MSG* message) override;
     afx_msg void OnSize(UINT type, int width, int height);
     afx_msg void OnGetMinMaxInfo(MINMAXINFO* info);
     afx_msg void OnClose();
+    afx_msg void OnTimer(UINT_PTR timerId);
+    afx_msg HBRUSH OnCtlColor(CDC* dc, CWnd* wnd, UINT ctlColor);
 
     afx_msg void OnStartGame();
+    afx_msg void OnUndoMove();
+    afx_msg void OnResign();
     afx_msg void OnImportBoard();
     afx_msg void OnExportBoard();
     afx_msg void OnFileExit();
@@ -34,6 +41,7 @@ private:
     void SelectPiece(const xq::Position& position);
     void ClearSelection();
     void RefreshView();
+    void ShowCheckNotice();
     void ShowGameResult();
     void SetMessage(const CString& message);
     bool ConfirmDiscardCurrentGame();
@@ -41,8 +49,20 @@ private:
 
     xq::ChessGame m_game;
     CChessBoardCtrl m_board;
+    CCapturedPiecesCtrl m_captured;
     CListCtrl m_history;
     CMenu m_menu;
+
+    CModernButton m_startButton;
+    CModernButton m_importButton;
+    CModernButton m_exportButton;
+    CModernButton m_undoButton;
+    CModernButton m_resignButton;
+
+    CBrush m_backgroundBrush;
+    CFont m_titleFont;
+    CFont m_subtitleFont;
+    CFont m_sectionFont;
 
     std::optional<xq::Position> m_selected;
     std::vector<xq::Move> m_selectedMoves;

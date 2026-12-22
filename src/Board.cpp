@@ -1,5 +1,7 @@
 #include "Board.h"
 
+#include <cctype>
+
 namespace xq {
 
 Board::Board()
@@ -58,6 +60,33 @@ int Board::pieceCount(Side side) const
         }
     }
     return count;
+}
+
+std::string Board::positionKey(Side currentSide) const
+{
+    // 局面键同时包含棋子布局和行棋方，避免把“同盘不同轮次”误判为重复。
+    std::string key;
+    key.reserve(kBoardSize + 2);
+    key.push_back(currentSide == Side::Red ? 'R' : 'B');
+    key.push_back(':');
+    for (const Piece& piece : squares_) {
+        char code = '.';
+        switch (piece.type) {
+        case PieceType::General: code = 'K'; break;
+        case PieceType::Advisor: code = 'A'; break;
+        case PieceType::Elephant: code = 'E'; break;
+        case PieceType::Horse: code = 'H'; break;
+        case PieceType::Rook: code = 'R'; break;
+        case PieceType::Cannon: code = 'C'; break;
+        case PieceType::Pawn: code = 'P'; break;
+        default: break;
+        }
+        if (piece.side == Side::Black) {
+            code = static_cast<char>(std::tolower(static_cast<unsigned char>(code)));
+        }
+        key.push_back(code);
+    }
+    return key;
 }
 
 void Board::resetToInitialPosition()

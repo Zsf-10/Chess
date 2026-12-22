@@ -11,7 +11,9 @@
     <ClCompile Include="src\ChessGame.cpp"><Filter>业务核心</Filter></ClCompile>
     <ClCompile Include="src\ChessTypes.cpp"><Filter>业务核心</Filter></ClCompile>
     <ClCompile Include="src\PieceRules.cpp"><Filter>业务核心</Filter></ClCompile>
+    <ClCompile Include="src\CapturedPiecesCtrl.cpp"><Filter>界面</Filter></ClCompile>
     <ClCompile Include="src\ChessBoardCtrl.cpp"><Filter>界面</Filter></ClCompile>
+    <ClCompile Include="src\ModernButton.cpp"><Filter>界面</Filter></ClCompile>
     <ClCompile Include="src\ChessDlg.cpp"><Filter>界面</Filter></ClCompile>
     <ClCompile Include="src\main.cpp"><Filter>界面</Filter></ClCompile>
   </ItemGroup>
@@ -21,7 +23,9 @@
     <ClInclude Include="src\ChessGame.h"><Filter>业务核心</Filter></ClInclude>
     <ClInclude Include="src\ChessTypes.h"><Filter>业务核心</Filter></ClInclude>
     <ClInclude Include="src\PieceRules.h"><Filter>业务核心</Filter></ClInclude>
+    <ClInclude Include="src\CapturedPiecesCtrl.h"><Filter>界面</Filter></ClInclude>
     <ClInclude Include="src\ChessBoardCtrl.h"><Filter>界面</Filter></ClInclude>
+    <ClInclude Include="src\ModernButton.h"><Filter>界面</Filter></ClInclude>
     <ClInclude Include="src\ChessDlg.h"><Filter>界面</Filter></ClInclude>
     <ClInclude Include="src\framework.h"><Filter>界面</Filter></ClInclude>
     <ClInclude Include="src\targetver.h"><Filter>界面</Filter></ClInclude>

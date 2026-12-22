@@ -51,6 +51,13 @@ void CChessBoardCtrl::SetPosition(
     Invalidate(FALSE);
 }
 
+void CChessBoardCtrl::SetNotice(const CString& text, COLORREF color)
+{
+    m_notice = text;
+    m_noticeColor = color;
+    Invalidate(FALSE);
+}
+
 CChessBoardCtrl::Geometry CChessBoardCtrl::GetGeometry() const
 {
     CRect client;
@@ -122,7 +129,7 @@ void CChessBoardCtrl::OnPaint()
     bufferBitmap.CreateCompatibleBitmap(&paintDC, client.Width(), client.Height());
     CBitmap* oldBitmap = bufferDC.SelectObject(&bufferBitmap);
 
-    bufferDC.FillSolidRect(client, RGB(238, 233, 223));
+    bufferDC.FillSolidRect(client, RGB(244, 243, 239));
     bufferDC.SetBkMode(TRANSPARENT);
     const Geometry geometry = GetGeometry();
     DrawBackground(bufferDC, geometry);
@@ -130,6 +137,7 @@ void CChessBoardCtrl::OnPaint()
     DrawBoardLines(bufferDC, geometry);
     DrawCoordinates(bufferDC, geometry);
     DrawPieces(bufferDC, geometry);
+    DrawNotice(bufferDC, geometry);
 
     paintDC.BitBlt(0, 0, client.Width(), client.Height(), &bufferDC, 0, 0, SRCCOPY);
     bufferDC.SelectObject(oldBitmap);
@@ -369,6 +377,38 @@ void CChessBoardCtrl::DrawPieces(CDC& dc, const Geometry& geometry) const
     dc.SelectObject(oldBrush);
     dc.SelectObject(oldPen);
     dc.SelectObject(oldFont);
+}
+
+void CChessBoardCtrl::DrawNotice(CDC& dc, const Geometry& geometry) const
+{
+    if (m_notice.IsEmpty()) {
+        return;
+    }
+
+    // 中央结果牌覆盖在棋盘上，不改动棋子数据，下一局可直接清除。
+    const CPoint center = CenterOf(xq::Position{4, 4}, geometry);
+    const int halfWidth = RoundToInt(geometry.cell * 1.75);
+    const int halfHeight = RoundToInt(geometry.cell * 0.72);
+    CRect banner(center.x - halfWidth, center.y - halfHeight,
+                 center.x + halfWidth, center.y + halfHeight);
+    CPen border(PS_SOLID, LineWidth(geometry.cell, 0.035, 2), m_noticeColor);
+    CBrush background(RGB(255, 249, 235));
+    CPen* oldPen = dc.SelectObject(&border);
+    CBrush* oldBrush = dc.SelectObject(&background);
+    dc.RoundRect(banner, CPoint(18, 18));
+
+    CFont font;
+    font.CreateFont(-std::max(28, RoundToInt(geometry.cell * 0.72)),
+                    0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
+                    DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                    ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"微软雅黑");
+    CFont* oldFont = dc.SelectObject(&font);
+    dc.SetBkMode(TRANSPARENT);
+    dc.SetTextColor(m_noticeColor);
+    dc.DrawText(m_notice, banner, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    dc.SelectObject(oldFont);
+    dc.SelectObject(oldBrush);
+    dc.SelectObject(oldPen);
 }
 
 BOOL CChessBoardCtrl::OnEraseBkgnd(CDC* dc)

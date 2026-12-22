@@ -10,45 +10,64 @@
 
 namespace xq {
 
-// ChessGame 是对局业务类：管理轮次、行棋、历史和终局。
-// 它不依赖任何图形界面库，因此规则可以脱离窗口单独测试。
+// ChessGame 管理对局状态、历史、被吃棋子、悔棋和重复局面。
+// 该类不依赖 MFC，可以脱离窗口单独编译与验证。
 class ChessGame {
 public:
     ChessGame();
 
     void startNewGame();
+    void clearToReady();
     bool makeMove(const Position& from,
                   const Position& to,
                   std::string* errorMessage = nullptr);
+    bool undoMove(std::string* errorMessage = nullptr);
+    bool resign(Side losingSide, std::string* errorMessage = nullptr);
+
     bool loadPosition(const Board& board,
                       Side currentSide,
                       std::string* errorMessage = nullptr);
     bool loadGame(const Board& board,
                   Side currentSide,
                   const std::vector<Move>& history,
+                  GameStatus savedStatus,
+                  const Board& openingBoard,
+                  Side openingSide,
                   std::string* errorMessage = nullptr);
 
     const Board& board() const;
+    const Board& openingBoard() const;
+    Side openingSide() const;
     Side currentSide() const;
     GameStatus status() const;
+    const std::string& resultDetail() const;
     const std::vector<MoveRecord>& history() const;
+    const std::vector<Piece>& capturedPieces() const;
     const std::optional<Move>& lastMove() const;
     const RuleEngine& rules() const;
 
     bool isInCheck(Side side) const;
     bool isPlaying() const;
+    bool isGameOver() const;
     int moveCount() const;
-    void clearToReady();
+    bool canUndo() const;
 
 private:
     void updateResultAfterMove(Side movingSide);
+    void resolveRepetition();
+    void resetTracking();
     static bool setError(std::string* target, const std::string& text);
 
     Board board_;
+    Board openingBoard_;
     RuleEngine rules_;
+    Side openingSide_;
     Side currentSide_;
     GameStatus status_;
+    std::string resultDetail_;
     std::vector<MoveRecord> history_;
+    std::vector<Piece> capturedPieces_;
+    std::vector<std::string> positionKeys_;
     std::optional<Move> lastMove_;
 };
 

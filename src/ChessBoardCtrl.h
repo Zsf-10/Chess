@@ -14,6 +14,7 @@ public:
                      const std::optional<xq::Position>& selected,
                      const std::vector<xq::Move>& legalMoves,
                      const std::optional<xq::Position>& checkedGeneral);
+    void SetNotice(const CString& text, COLORREF color = RGB(173, 54, 43));
 
 protected:
     afx_msg void OnPaint();
@@ -35,6 +36,7 @@ private:
     void DrawBoardLines(CDC& dc, const Geometry& geometry) const;
     void DrawCoordinates(CDC& dc, const Geometry& geometry) const;
     void DrawPieces(CDC& dc, const Geometry& geometry) const;
+    void DrawNotice(CDC& dc, const Geometry& geometry) const;
     bool IsLegalDestination(const xq::Position& position) const;
 
     xq::Board m_board;
@@ -42,4 +44,6 @@ private:
     std::optional<xq::Position> m_selected;
     std::vector<xq::Move> m_legalMoves;
     std::optional<xq::Position> m_checkedGeneral;
+    CString m_notice;
+    COLORREF m_noticeColor = RGB(173, 54, 43);
 };

@@ -21,6 +21,7 @@ public:
     void applyMove(const Move& move);
     std::optional<Position> findGeneral(Side side) const;
     int pieceCount(Side side) const;
+    std::string positionKey(Side currentSide) const;
 
 private:
     std::array<Piece, kBoardSize> squares_;

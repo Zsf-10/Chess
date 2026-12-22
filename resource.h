@@ -18,7 +18,13 @@
 #define IDC_LIST_HISTORY                1012
 #define IDC_STATIC_TIP                  1013
 #define IDC_STATIC_MESSAGE              1014
+#define IDC_BUTTON_UNDO                 1015
+#define IDC_BUTTON_RESIGN               1016
+#define IDC_CAPTURED_PIECES             1017
+#define IDC_STATIC_CAPTURED_TITLE       1018
 
+#define ID_GAME_UNDO                    32777
+#define ID_GAME_RESIGN                  32778
 #define ID_FILE_IMPORT                  32771
 #define ID_FILE_EXPORT                  32772
 #define ID_FILE_EXIT                    32773

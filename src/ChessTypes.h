@@ -51,21 +51,24 @@ struct Move {
     bool operator==(const Move& other) const;
 };
 
-// MoveRecord 只描述已经发生的一步棋。
-// 后续实现悔棋时，可以直接利用 captured 恢复原棋子。
+enum class GameStatus {
+    Ready,
+    Playing,
+    RedWon,
+    BlackWon,
+    Draw
+};
+
+// MoveRecord 保存一步棋及撤销所需的状态。
+// capturedPiece 用于恢复被吃棋子，statusBefore 用于终局后悔棋。
 struct MoveRecord {
     Move move;
     Piece movedPiece;
     Piece capturedPiece;
     Side side = Side::None;
     int fullMoveNumber = 1;
-};
-
-enum class GameStatus {
-    Ready,
-    Playing,
-    RedWon,
-    BlackWon
+    bool gaveCheck = false;
+    GameStatus statusBefore = GameStatus::Playing;
 };
 
 bool isInsideBoard(const Position& position);

@@ -92,22 +92,26 @@
   <ItemGroup>
     <ClCompile Include="src\Board.cpp" />
     <ClCompile Include="src\BoardSerializer.cpp" />
+    <ClCompile Include="src\CapturedPiecesCtrl.cpp" />
     <ClCompile Include="src\ChessBoardCtrl.cpp" />
     <ClCompile Include="src\ChessDlg.cpp" />
     <ClCompile Include="src\ChessGame.cpp" />
     <ClCompile Include="src\ChessTypes.cpp" />
     <ClCompile Include="src\main.cpp" />
+    <ClCompile Include="src\ModernButton.cpp" />
     <ClCompile Include="src\PieceRules.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="resource.h" />
     <ClInclude Include="src\Board.h" />
     <ClInclude Include="src\BoardSerializer.h" />
+    <ClInclude Include="src\CapturedPiecesCtrl.h" />
     <ClInclude Include="src\ChessBoardCtrl.h" />
     <ClInclude Include="src\ChessDlg.h" />
     <ClInclude Include="src\ChessGame.h" />
     <ClInclude Include="src\ChessTypes.h" />
     <ClInclude Include="src\framework.h" />
+    <ClInclude Include="src\ModernButton.h" />
     <ClInclude Include="src\PieceRules.h" />
     <ClInclude Include="src\targetver.h" />
     <ClInclude Include="src\TextUtils.h" />
